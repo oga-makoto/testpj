@@ -1,0 +1,73 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.0.1'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'checkstyle'
+}
+
+group = 'com.oga.score'
+version = '0.0.1-SNAPSHOT'
+description = 'Score env test'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+checkstyle {
+	toolVersion = '12.3.0'
+	configFile = file("config/checkstyle/checkstyle.xml")
+	ignoreFailures = false // 違反があればビルドを失敗にする
+}
+
+repositories {
+	mavenCentral()
+}
+
+configurations.all {
+	exclude group: 'org.apache.logging.log4j', module: 'log4j-to-slf4j'
+	exclude group: 'ch.qos.logback', module: 'logback-classic'
+}
+
+dependencies {
+	implementation('org.springframework.boot:spring-boot-starter') {
+		exclude group: 'org.springframework.boot', module: 'spring-boot-starter-logging'
+	}
+
+	implementation('org.springframework.boot:spring-boot-starter-activemq') {
+		exclude group: 'org.slf4j', module: 'slf4j-log4j12'
+	}
+
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-log4j2'
+	implementation 'org.apache.commons:commons-csv:1.14.1'
+	implementation 'org.springframework:spring-aop'
+	implementation 'org.aspectj:aspectjweaver'
+	implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml'
+	implementation 'jakarta.xml.bind:jakarta.xml.bind-api'
+	runtimeOnly  'org.glassfish.jaxb:jaxb-runtime'
+	implementation platform("software.amazon.awssdk:bom:2.25.60")
+	implementation "software.amazon.awssdk:s3"
+	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.0.0'
+	runtimeOnly 'org.postgresql:postgresql:42.7.8'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.mock-server:mockserver-netty:5.15.0'
+}
+
+tasks.withType(Checkstyle) {
+	reports {
+		xml.required.set(true)
+		html.required.set(true)
+	}
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+tasks.named('check') {
+	dependsOn 'checkstyleMain'
+}
+

@@ -1,0 +1,95 @@
+version: '3.9'
+
+services:
+  # Spring Boot アプリ
+  testpj:
+    build: .
+    container_name: testpj
+    depends_on:
+      - activemq
+      - postgres
+      - localstack
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb
+      SPRING_DATASOURCE_USERNAME: test
+      SPRING_DATASOURCE_PASSWORD: test
+      SPRING_ACTIVEMQ_BROKER_URL: tcp://activemq:61616
+      AWS_PROFILE: localstack
+      AWS_REGION: ap-northeast-1
+      JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+    volumes:
+      - ./logs:/app/logs
+      - ~/.aws:/root/.aws:ro
+    ports:
+      - "8080:8080"
+      - "5005:5005"
+    networks:
+      - testpj-network
+
+  # ActiveMQ
+  activemq:
+    image: rmohr/activemq:5.15.9
+    container_name: activemq
+    ports:
+      - "61616:61616"  # JMS
+      - "8161:8161"    # Web console
+    environment:
+      - ACTIVEMQ_ADMIN_LOGIN=admin
+      - ACTIVEMQ_ADMIN_PASSWORD=admin
+    networks:
+      - testpj-network
+
+  # PostgreSQL
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_DB: testdb
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - testpj-network
+
+  # LocalStack
+  localstack:
+    image: localstack/localstack:2.3
+    container_name: localstack
+    ports:
+      - "4566:4566"  # edge port
+      - "4571:4571"  # lambda
+    environment:
+      SERVICES: s3,lambda
+      DEFAULT_REGION: ap-northeast-1
+      DATA_DIR: /tmp/localstack/data
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    volumes:
+      - localstack_data:/tmp/localstack
+    networks:
+      - testpj-network
+
+  # Fluent Bit
+  fluentbit:
+    image: fluent/fluent-bit:2.2
+    container_name: fluentbit
+    depends_on:
+      - testpj
+    volumes:
+      - ./logs:/app/logs:ro
+      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - ~/.aws:/root/.aws:ro
+    networks:
+      - testpj-network
+
+volumes:
+  postgres_data:
+  localstack_data:
+
+networks:
+  testpj-network:
+    driver: bridge
