@@ -6,9 +6,12 @@ services:
     build: .
     container_name: testpj
     depends_on:
-      - activemq
-      - postgres
-      - localstack
+      activemq:
+        condition: service_started
+      postgres:
+        condition: service_started
+      localstack:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb
       SPRING_DATASOURCE_USERNAME: test
@@ -54,23 +57,41 @@ services:
     networks:
       - testpj-network
 
+  mockserver:
+    image: mockserver/mockserver:5.15.0
+    container_name: mockserver
+    ports:
+      - "1080:1080"
+    environment:
+      SERVER_PORT: "1080"
+    networks:
+      - testpj-network
+
   # LocalStack
   localstack:
-    image: localstack/localstack:2.3
+    image: localstack/localstack:3.0.2
     container_name: localstack
     ports:
       - "4566:4566"  # edge port
       - "4571:4571"  # lambda
     environment:
-      SERVICES: s3,lambda
+      # SERVICES: s3,sqs,lambda
       DEFAULT_REGION: ap-northeast-1
-      DATA_DIR: /tmp/localstack/data
+      AWS_DEFAULT_REGION: ap-northeast-1
+      # DATA_DIR: /tmp/localstack/data
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
-    volumes:
-      - localstack_data:/tmp/localstack
+      DEBUG: "1"
+      ACTIVE_PRO: "false"
+    # volumes:
+    #   - localstack_data:/tmp/localstack
     networks:
       - testpj-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 2s
+      retries: 20
 
   # Fluent Bit
   fluentbit:

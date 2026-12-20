@@ -3,9 +3,9 @@
   PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.oga.score.testpj.mapper.ScoreMapper">
+<mapper namespace="com.oga.sc.testpj.mapper.ScoreMapper">
 
-  <insert id="upsert" parameterType="com.oga.score.testpj.entity.Score">
+  <insert id="upsert" parameterType="com.oga.sc.testpj.entity.Score">
     INSERT INTO score (
       id,
       name,
